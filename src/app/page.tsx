@@ -82,23 +82,10 @@ const SUBPAGE_TITLES: Record<SubPageId, string> = {
 };
 
 /*
- * Liquid Glass v2: judul ringkas untuk veil atas progresif (SuTopSurface) —
- * berbeda dari judul dokumen: tanpa awalan "SUIO:" agar tetap mungil di
- * dalam kaca yang baru terlihat setelah pengguna menggulir.
+ * Liquid Glass v2.1: veil atas progresif TANPA nama halaman — lapisan kaca
+ * murni (sub-halaman hanya mendapat tombol kembali mengambang). Judul dokumen
+ * (SUBPAGE_TITLES/TAB_TITLES) tetap dipakai untuk <title> browser.
  */
-const TAB_VEIL_TITLES: Record<TabId, string> = {
-  beranda: "Beranda",
-  quran: "Al-Qur'an",
-  sholat: "Sholat",
-  progress: "Progress",
-  profil: "Profil",
-};
-const SUBPAGE_VEIL_TITLES: Record<SubPageId, string> = {
-  jurnal: "Jurnal Syukur",
-  "zikir-doa": "Zikir & Doa",
-  "rizq-amal": "Rizq & Amal",
-  "masjid-virtual": "Masjid Virtual",
-};
 
 /*
  * Tur masjid virtual dimuat terpisah (lazy) — pustaka 3D (three.js) TIDAK
@@ -417,16 +404,12 @@ export default function Page() {
             </AnimatePresence>
           </div>
 
-          {/* Liquid Glass v2 — veil atas progresif: tak terlihat di paling
-              atas halaman, kaca muncul halus mengikuti gulir; judul ringkas
-              memberi orientasi saat konten asli sudah tergulir jauh.
-              z-20: DI BAWAH dock navigasi (z-30), reader/tasbih (z-40+),
-              sheet & dialog (z-50) — tidak pernah menutupi overlay. */}
-          <SuTopSurface
-            title={subpage ? SUBPAGE_VEIL_TITLES[subpage] : TAB_VEIL_TITLES[tab]}
-            showBack={subpage !== null}
-            onBack={() => setSubpage(null)}
-          />
+          {/* Liquid Glass v2.1 — veil atas progresif: tak terlihat di paling
+              atas halaman, kaca tipis muncul halus mengikuti gulir — TANPA
+              nama halaman/indikator dan TANPA garis tepi. z-20: DI BAWAH
+              dock navigasi (z-30), reader/tasbih (z-40+), sheet & dialog
+              (z-50) — tidak pernah menutupi overlay. */}
+          <SuTopSurface showBack={subpage !== null} onBack={() => setSubpage(null)} />
         </div>
 
         <AnimatePresence>

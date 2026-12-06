@@ -482,7 +482,7 @@ export function QuranReader({
       {/* ---------- Kepala pembaca + saklar mode (HANYA mode terjemahan;
           Mushaf Mode sepenuhnya imersif tanpa header) ---------- */}
       {mode === "terjemahan" ? (
-      <header className="glass-strong relative z-20 rounded-none border-0 border-b border-tk-line px-3 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="glass-strong relative z-20 rounded-none border-0 px-3 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-[760px] items-center gap-2">
           <m.button
             type="button"
@@ -729,7 +729,7 @@ export function QuranReader({
       )}
       {/* ---------- Bilah status posisi baca (HANYA mode terjemahan) ---------- */}
       {mode === "terjemahan" ? (
-        <div className="glass-strong relative z-20 rounded-none border-0 border-t border-tk-line px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="glass-strong relative z-20 rounded-none border-0 px-4 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2">
           <div className="mx-auto flex max-w-[760px] items-center justify-between gap-3">
             <p className="tnum text-[11px] font-semibold text-tk-muted">
               {statusAyah ? (

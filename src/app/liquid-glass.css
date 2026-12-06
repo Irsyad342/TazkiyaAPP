@@ -20,35 +20,51 @@
 
 :root {
   /* ===== Token semantik Liquid Glass (nilai klasik LIGHT) =====
-     --glass-* diwarisi/dioverride per tema & preset di blok berikutnya. */
-  --glass-blur: clamp(6px, var(--su-blur), 22px);
-  --glass-saturation: var(--su-sat);
-  --glass-bg: rgba(255, 255, 255, 0.5);
-  --glass-bg-scrolled: rgba(255, 255, 255, 0.68);
+     Tint kaca MENGIKUTI panel tema aktif lewat color-mix() — semua tema
+     (klasik, electric, light, dark) dapat warna kaca masing-masing tanpa
+     override per tema. Baris rgba di atasnya hanya FALLBACK untuk browser
+     lama yang belum mendukung color-mix (pola deklarasi ganda CSS). */
+  --glass-blur: 10px; /* veil: tipis & natural — band target 8–12px */
+  --glass-saturation: 1.25; /* saturasi moderat, tidak "neon" */
+  --glass-bg: rgba(255, 253, 251, 0.38);
+  --glass-bg: color-mix(in srgb, var(--color-tk-panel) 38%, transparent);
+  --glass-bg-scrolled: rgba(255, 253, 251, 0.52);
+  --glass-bg-scrolled: color-mix(in srgb, var(--color-tk-panel) 52%, transparent);
   --glass-veil-solid: rgba(255, 253, 251, 0.93);
+  --glass-veil-solid: color-mix(in srgb, var(--color-tk-panel) 93%, transparent);
   --glass-border: var(--su-border);
   --glass-highlight: rgba(255, 255, 255, 0.36);
   --glass-shadow: var(--su-shadow);
   --glass-ink: var(--color-tk-ink);
 }
+/* Preset intensitas hanya menggeser blur/saturasi VEIL dalam band tipis —
+   kartu konten tetap memakai --su-blur preset masing-masing. */
+html[data-glass-level="subtle"] {
+  --glass-blur: 8px;
+  --glass-saturation: 1.1;
+}
+html[data-glass-level="strong"] {
+  --glass-blur: 12px;
+  --glass-saturation: 1.4;
+}
 html[data-theme="dark"] {
-  --glass-bg: rgba(47, 42, 38, 0.55);
-  --glass-bg-scrolled: rgba(41, 37, 34, 0.74);
+  --glass-bg: rgba(47, 42, 38, 0.45);
+  --glass-bg: color-mix(in srgb, var(--color-tk-panel) 45%, transparent);
+  --glass-bg-scrolled: rgba(41, 37, 34, 0.6);
+  --glass-bg-scrolled: color-mix(in srgb, var(--color-tk-panel) 60%, transparent);
   --glass-veil-solid: rgba(41, 37, 34, 0.94);
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-highlight: rgba(255, 255, 255, 0.1);
   --glass-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.5);
   --glass-ink: var(--color-tk-ink);
 }
-/* Elemental Dream: highlight & border mengikuti identitas biru elektrik */
+/* Electric Dream: border & highlight biru elektrik — tint-nya OTOMATIS
+   mengikuti --color-tk-panel navy lewat color-mix, tanpa override bg. */
 html[data-color="electric"] {
   --glass-border: rgba(158, 175, 255, 0.38);
   --glass-highlight: rgba(214, 224, 255, 0.4);
 }
 html[data-theme="dark"][data-color="electric"] {
-  --glass-bg: rgba(29, 32, 43, 0.55);
-  --glass-bg-scrolled: rgba(23, 26, 38, 0.74);
-  --glass-veil-solid: rgba(23, 26, 38, 0.94);
   --glass-border: rgba(150, 175, 255, 0.24);
   --glass-highlight: rgba(170, 195, 255, 0.13);
   --glass-shadow: 0 14px 34px -18px rgba(5, 8, 20, 0.55);
@@ -58,9 +74,12 @@ html[data-theme="dark"][data-color="electric"] {
   /* ---------- 1) SU-TOPBAR: veil atas progresif ---------- */
   .su-topbar {
     /* Progres gulir 0..1 — ditulis JS via listener bersama (rAF+passive);
-       nilai awal 0 = halaman paling atas: veil BENAR-BENAR tak terlihat. */
+       nilai awal 0 = halaman paling atas: veil BENAR-BENAR tak terlihat.
+       padding-bottom memberi runway gradasi di bawah baris konten agar
+       material melarut tanpa batas yang terasa seperti lapisan terpisah. */
     --su-scroll: 0;
     padding-top: max(env(safe-area-inset-top), 0px);
+    padding-bottom: 16px;
   }
   .su-veil {
     position: absolute;
@@ -76,20 +95,22 @@ html[data-theme="dark"][data-color="electric"] {
     opacity: var(--su-scroll, 0);
     will-change: opacity;
   }
-  /* Lapisan blur: tingkat blur KONSTAN, keterlihatan yang berubah —
-     crossfade opacity jauh lebih murah daripada menganimasikan filter. */
+  /* Lapisan blur: tingkat blur KONSTAN & TIPIS (8–12px per preset),
+     keterlihatan yang berubah — crossfade opacity jauh lebih murah
+     daripada menganimasikan filter. */
   .su-veil-blur {
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
-    /* Buram "melarut" ke bawah — tidak ada garis keras bar */
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 97%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 97%);
+    /* Buram "melarut" ke bawah dan habis SEBELUM tepi elemen (92%) —
+       tidak ada garis keras maupun tepi yang terasa terpotong. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 40%, rgba(0, 0, 0, 0.5) 66%, transparent 92%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 40%, rgba(0, 0, 0, 0.5) 66%, transparent 92%);
   }
-  /* Lapisan tint: gradient glass + hairline bawah + kilau spekular atas.
-     Semuanya ikut memudar bersama opacity lapisan. */
+  /* Lapisan tint: gradasi glass + kilau spekular atas. TANPA hairline,
+     TANPA box-shadow tepi — permukaan menyatu dengan konten di bawahnya;
+     gradasi mencapai transparan penuh di 88% (sebelum tepi elemen). */
   .su-veil-tint {
-    background: linear-gradient(180deg, var(--glass-bg-scrolled) 0%, var(--glass-bg) 58%, transparent 100%);
-    box-shadow: inset 0 -1px 0 var(--glass-border);
+    background: linear-gradient(180deg, var(--glass-bg-scrolled) 0%, var(--glass-bg) 42%, transparent 88%);
   }
   .su-veil-tint::before {
     content: "";
@@ -105,16 +126,6 @@ html[data-theme="dark"][data-color="electric"] {
     gap: 10px;
     height: 52px;
     padding: 0 16px;
-  }
-  .su-topbar-title {
-    min-width: 0;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--glass-ink);
-    /* Muncul di jendela progres 0.4 → 0.75 (halus, tidak mendadak) */
-    opacity: clamp(0, calc((var(--su-scroll, 0) - 0.4) / 0.35), 1);
-    transform: translateY(calc((1 - clamp(0, calc((var(--su-scroll, 0) - 0.4) / 0.35), 1)) * 5px));
   }
   /* Tombol kembali kaca bulat — mengapung di sub-halaman setelah header
      asli tergulir; tersembunyi penuh (visibility) di paling atas agar
@@ -214,7 +225,9 @@ html[data-theme="dark"][data-color="electric"] {
 
   /* ---------- 3) Permukaan mengambang: rim refraksi halus ----------
      Glass-strong (dialog/sheet) mendapat pantulan tepi samping-bawah
-     tipis seperti kaca — tanpa menambah lapisan blur baru. */
+     tipis seperti kaca — tanpa menambah lapisan blur baru. Pada bar
+     layar-penuh tanpa radius (rounded-none) rim JATUH: pantulan tepi
+     akan tampak sebagai garis horizontal — dimatikan di sana. */
   .glass-strong::after {
     content: "";
     position: absolute;
@@ -225,6 +238,16 @@ html[data-theme="dark"][data-color="electric"] {
       inset 1px 0 0 rgba(255, 255, 255, 0.09),
       inset -1px 0 0 rgba(255, 255, 255, 0.09),
       inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+  }
+  .glass-strong.rounded-none::after {
+    content: none;
+  }
+  /* Bar layar-penuh (header/bilah bawah pembaca) TANPA border sama sekali.
+     Spesifisitas html:root (0,3,1) sengaja disamakan dengan varian
+     html[data-theme][data-color] .glass-strong — berkas ini diimpor paling
+     akhir sehingga menang ties, termasuk dark & electric. */
+  html:root .glass-strong.rounded-none {
+    border: 0;
   }
   html[data-theme="dark"] .glass-strong::after {
     box-shadow:
@@ -297,8 +320,7 @@ html[data-theme="dark"][data-color="electric"] {
 
 /* ---------- 7) Hormati preferensi gerak minimal ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .su-topbar-back,
-  .su-topbar-title {
+  .su-topbar-back {
     transition: none !important;
   }
 }
