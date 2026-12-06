@@ -1,0 +1,307 @@
+/* ======================================================================
+   ==================== LIQUID GLASS v2 — SUIO 4.0 ======================
+   ======================================================================
+   Material kaca berlapis ala referensi premium: TINT + BLUR + SATURASI +
+   HIGHLIGHT SPEKULAR + HAIRLINE + BAYANGAN NATURAL, dipasang TERARAH
+   (bukan di seluruh komponen). Permukaan prioritas:
+   1) Veil atas progresif (SuTopSurface) — blur menguat mengikuti gulir.
+   2) Dock navigasi mengambang — kaca makin kokoh saat menggulir.
+   3) Permukaan mengambang (.glass-strong) — dialog, sheet, tooltip.
+   Kartu konten (teks Arab, data ibadah) TETAP memakai material yang sudah
+   ada — keterbacaan ibadah tidak pernah dikorbankan demi efek.
+
+   Berkas ini DIIMPOR SETELAH globals.css dari layout.tsx sehingga seluruh
+   rule berada pada urutan terakhir @layer utilities (menang over preset
+   dasar dengan specificity sama, tanpa menyentuh nilai lama). Semua
+   intensitas tetap mengikuti sistem preset yang sudah berjalan
+   (html[data-glass-level] Subtle/Balanced/Strong + html[data-glass=off]),
+   dan token semantik di bawah adalah satu-satunya yang dipakai komponen
+   v2 — sehingga tema & preset cukup diubah di satu tempat. */
+
+:root {
+  /* ===== Token semantik Liquid Glass (nilai klasik LIGHT) =====
+     --glass-* diwarisi/dioverride per tema & preset di blok berikutnya. */
+  --glass-blur: clamp(6px, var(--su-blur), 22px);
+  --glass-saturation: var(--su-sat);
+  --glass-bg: rgba(255, 255, 255, 0.5);
+  --glass-bg-scrolled: rgba(255, 255, 255, 0.68);
+  --glass-veil-solid: rgba(255, 253, 251, 0.93);
+  --glass-border: var(--su-border);
+  --glass-highlight: rgba(255, 255, 255, 0.36);
+  --glass-shadow: var(--su-shadow);
+  --glass-ink: var(--color-tk-ink);
+}
+html[data-theme="dark"] {
+  --glass-bg: rgba(47, 42, 38, 0.55);
+  --glass-bg-scrolled: rgba(41, 37, 34, 0.74);
+  --glass-veil-solid: rgba(41, 37, 34, 0.94);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.5);
+  --glass-ink: var(--color-tk-ink);
+}
+/* Elemental Dream: highlight & border mengikuti identitas biru elektrik */
+html[data-color="electric"] {
+  --glass-border: rgba(158, 175, 255, 0.38);
+  --glass-highlight: rgba(214, 224, 255, 0.4);
+}
+html[data-theme="dark"][data-color="electric"] {
+  --glass-bg: rgba(29, 32, 43, 0.55);
+  --glass-bg-scrolled: rgba(23, 26, 38, 0.74);
+  --glass-veil-solid: rgba(23, 26, 38, 0.94);
+  --glass-border: rgba(150, 175, 255, 0.24);
+  --glass-highlight: rgba(170, 195, 255, 0.13);
+  --glass-shadow: 0 14px 34px -18px rgba(5, 8, 20, 0.55);
+}
+
+@layer utilities {
+  /* ---------- 1) SU-TOPBAR: veil atas progresif ---------- */
+  .su-topbar {
+    /* Progres gulir 0..1 — ditulis JS via listener bersama (rAF+passive);
+       nilai awal 0 = halaman paling atas: veil BENAR-BENAR tak terlihat. */
+    --su-scroll: 0;
+    padding-top: max(env(safe-area-inset-top), 0px);
+  }
+  .su-veil {
+    position: absolute;
+    inset: 0;
+  }
+  /* Dua lapis SAUDARA (bukan induk-anak): opacity pada induk menciptakan
+     "backdrop root" baru yang merusak backdrop-filter — dipisah agar blur
+     selalu mengambil sampel konten di belakangnya dengan benar. */
+  .su-veil-blur,
+  .su-veil-tint {
+    position: absolute;
+    inset: 0;
+    opacity: var(--su-scroll, 0);
+    will-change: opacity;
+  }
+  /* Lapisan blur: tingkat blur KONSTAN, keterlihatan yang berubah —
+     crossfade opacity jauh lebih murah daripada menganimasikan filter. */
+  .su-veil-blur {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    /* Buram "melarut" ke bawah — tidak ada garis keras bar */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 97%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0, 0, 0, 0.55) 76%, transparent 97%);
+  }
+  /* Lapisan tint: gradient glass + hairline bawah + kilau spekular atas.
+     Semuanya ikut memudar bersama opacity lapisan. */
+  .su-veil-tint {
+    background: linear-gradient(180deg, var(--glass-bg-scrolled) 0%, var(--glass-bg) 58%, transparent 100%);
+    box-shadow: inset 0 -1px 0 var(--glass-border);
+  }
+  .su-veil-tint::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, var(--glass-highlight) 0%, transparent 38%);
+  }
+  /* ---------- Baris konten ringkas di dalam veil ---------- */
+  .su-topbar-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 16px;
+  }
+  .su-topbar-title {
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--glass-ink);
+    /* Muncul di jendela progres 0.4 → 0.75 (halus, tidak mendadak) */
+    opacity: clamp(0, calc((var(--su-scroll, 0) - 0.4) / 0.35), 1);
+    transform: translateY(calc((1 - clamp(0, calc((var(--su-scroll, 0) - 0.4) / 0.35), 1)) * 5px));
+  }
+  /* Tombol kembali kaca bulat — mengapung di sub-halaman setelah header
+     asli tergulir; tersembunyi penuh (visibility) di paling atas agar
+     tidak masuk urutan fokus dan tidak menutup sentuhan. */
+  .su-topbar-back {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    color: var(--glass-ink);
+    background: rgba(255, 255, 255, 0.3);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+      0 8px 20px -10px rgba(24, 14, 6, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.86) translateY(-4px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.45s ease,
+      border-color 0.45s ease,
+      visibility 0s linear 0.22s;
+  }
+  .su-topbar[data-scrolled="1"] .su-topbar-back {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1) translateY(0);
+    transition:
+      opacity 0.24s ease,
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.45s ease,
+      border-color 0.45s ease,
+      visibility 0s;
+  }
+  .su-topbar[data-scrolled="1"] .su-topbar-back:active {
+    transform: scale(0.93);
+  }
+  html[data-theme="dark"] .su-topbar-back {
+    background: rgba(72, 63, 54, 0.42);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 rgba(255, 140, 60, 0.12),
+      0 8px 20px -10px rgba(0, 0, 0, 0.55);
+  }
+  html[data-theme="dark"][data-color="electric"] .su-topbar-back {
+    background: rgba(33, 36, 48, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(51, 164, 250, 0.14),
+      0 8px 20px -10px rgba(5, 8, 20, 0.6);
+  }
+
+  /* ---------- 2) Dock navigasi: kaca makin kokoh saat menggulir ----------
+     Override alfa + kilau tepi: nilai dasar tetap identitas kapsul gelap;
+     --su-scroll hanya MENAMBAH kepadatan & pantulan. Rule berada setelah
+     rule dock di globals.css (urutan layer sama) sehingga menang ties. */
+  .su-dock {
+    background: linear-gradient(
+      165deg,
+      rgba(var(--tk-dock-a), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.06)) 0%,
+      rgba(var(--tk-dock-b), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.05 - 0.06)) 100%
+    );
+  }
+  /* Kilau pantulan tepi atas dock — ciri kaca cair, menguat saat gulir */
+  .su-dock::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 26%, transparent 50%);
+    opacity: calc(0.6 + var(--su-scroll, 0) * 0.4);
+  }
+  html[data-theme="dark"] .su-dock {
+    background: linear-gradient(
+      165deg,
+      rgba(var(--tk-dock-a), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.06)) 0%,
+      rgba(var(--tk-dock-b), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.05 - 0.06)) 100%
+    );
+  }
+  html[data-theme="dark"][data-color="electric"] .su-dock {
+    background: linear-gradient(
+      165deg,
+      rgba(var(--tk-dock-a), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.06)) 0%,
+      rgba(var(--tk-dock-b), calc(var(--su-float-ad) + var(--su-scroll, 0) * 0.05 - 0.06)) 100%
+    );
+  }
+
+  /* ---------- 3) Permukaan mengambang: rim refraksi halus ----------
+     Glass-strong (dialog/sheet) mendapat pantulan tepi samping-bawah
+     tipis seperti kaca — tanpa menambah lapisan blur baru. */
+  .glass-strong::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 1px 0 0 rgba(255, 255, 255, 0.09),
+      inset -1px 0 0 rgba(255, 255, 255, 0.09),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+  }
+  html[data-theme="dark"] .glass-strong::after {
+    box-shadow:
+      inset 1px 0 0 rgba(255, 255, 255, 0.05),
+      inset -1px 0 0 rgba(255, 255, 255, 0.05),
+      inset 0 -1px 0 rgba(255, 140, 60, 0.14);
+  }
+  html[data-theme="dark"][data-color="electric"] .glass-strong::after {
+    box-shadow:
+      inset 1px 0 0 rgba(150, 175, 255, 0.08),
+      inset -1px 0 0 rgba(150, 175, 255, 0.08),
+      inset 0 -1px 0 rgba(51, 164, 250, 0.16);
+  }
+
+  /* ---------- 4) Interaksi kartu: elevasi halus tanpa layout shift ----------
+     Hanya properti compositor/cheap: shadow, scale (properti `scale`
+     Tailwind v4), warna — transform framer-motion TIDAK disentuh agar
+     animasi halaman tidak dobel-easing. */
+  .glass,
+  .su-glass,
+  .tk-card-white,
+  .tk-card-clean,
+  .tk-card-light {
+    transition-property: background-color, border-color, color, box-shadow, scale;
+    transition-duration: 0.45s, 0.45s, 0.45s, 0.3s, 0.22s;
+    transition-timing-function: ease, ease, ease, cubic-bezier(0.22, 1, 0.36, 1), ease;
+  }
+
+  /* ---------- 5) Fallback: browser tanpa backdrop-filter ----------
+     Kontras & keterbacaan dipertahankan dengan permukaan lebih pekat. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .su-veil-blur {
+      display: none;
+    }
+    .su-veil-tint,
+    html[data-glass="off"] .su-veil-tint {
+      background: linear-gradient(180deg, var(--glass-veil-solid) 0%, var(--glass-veil-solid) 55%, transparent 100%);
+    }
+    .su-topbar-back {
+      background: var(--color-tk-panel-strong);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* ---------- 6) Fallback: Liquid Glass dimatikan pengguna ----------
+     (html[data-glass="off"]): veil jadi gradasi solid tanpa blur;
+     dock kembali solid penuh (menang atas override progresif). */
+  html[data-glass="off"] .su-veil-blur {
+    display: none;
+  }
+  html[data-glass="off"] .su-veil-tint {
+    background: linear-gradient(180deg, var(--glass-veil-solid) 0%, var(--glass-veil-solid) 55%, transparent 100%);
+  }
+  html[data-glass="off"] .su-dock,
+  html[data-theme="dark"][data-glass="off"] .su-dock,
+  html[data-theme="dark"][data-color="electric"][data-glass="off"] .su-dock {
+    background: var(--tk-dock-solid);
+  }
+  html[data-glass="off"] .su-dock::after,
+  html[data-glass="off"] .su-topbar-back {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  html[data-glass="off"] .su-topbar-back {
+    background: var(--color-tk-panel-strong);
+    border-color: var(--color-tk-line);
+  }
+}
+
+/* ---------- 7) Hormati preferensi gerak minimal ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .su-topbar-back,
+  .su-topbar-title {
+    transition: none !important;
+  }
+}
+html[data-anim="off"] .su-topbar-back {
+  transition: opacity 0.01ms, visibility 0s !important;
+}
