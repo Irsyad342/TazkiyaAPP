@@ -7,9 +7,11 @@
  * berpindah tab; item lain lingkaran gelap ikon saja — persis referensi.
  */
 
+import { useEffect, useRef } from "react";
 import { BookOpen, ChartColumn, CircleUserRound, House, MoonStar } from "lucide-react";
 import { m } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { subscribeGlassScroll, glassScrollNow } from "@/lib/tazkiya/scroll-progress";
 
 export type TabId = "beranda" | "quran" | "sholat" | "progress" | "profil";
 
@@ -31,8 +33,26 @@ export function BottomNav({
   active: TabId;
   onChange: (tab: TabId) => void;
 }) {
+  /*
+   * Liquid Glass v2: dock makin "kokoh" saat menggulir — progres (0..1)
+   * ditulis langsung sebagai CSS var --su-scroll pada elemen nav oleh
+   * listener gulir BERSAMA (rAF + passive, satu-satunya di aplikasi).
+   * Tanpa state React, tanpa re-render per piksel gulir.
+   */
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const apply = (p: number) => {
+      el.style.setProperty("--su-scroll", p.toFixed(3));
+    };
+    apply(glassScrollNow());
+    return subscribeGlassScroll(apply);
+  }, []);
+
   return (
     <nav
+      ref={navRef}
       aria-label="Navigasi utama"
       data-tk-nav=""
       className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] px-5 pb-[max(1.1rem,env(safe-area-inset-bottom))]"

@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { Amiri_Quran, Fraunces } from "next/font/google";
 import { GlobalMotionGuard } from "@/components/tazkiya/GlobalMotionGuard";
 import "./globals.css";
+/* Liquid Glass v2 — material kaca progresif; DIIMPOR SETELAH globals.css
+   agar override-nya berada di urutan terakhir @layer utilities. */
+import "./liquid-glass.css";
 
 /*
  * SUIO v13 — rebranding dari Tazkiya. Tipografi tidak berubah:
